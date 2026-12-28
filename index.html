@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>دليل قريتنا</title>
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="theme-color" content="#0f5c46">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="claude:search" content="دليل قرية بيرشمس بمركز الباجور، محافظة المنوفية: محلات وخدمات وأرقام طوارئ وأخبار، مع بحث وأزرار اتصال.">
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;700;900&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--bg:#eef4f0;--card:#fff;--ink:#14332a;--mute:#566b63;--brand:#0f5c46;--on:#fff;--sun:#f2b632;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#0d1d18;--card:#163027;--ink:#e8f3ee;--mute:#9fbab0;--brand:#2b8a6b}}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#0d1d18;--card:#163027;--ink:#e8f3ee;--mute:#9fbab0;--brand:#2b8a6b}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:Cairo,Tahoma,sans-serif}
+header{background:var(--brand);color:var(--on);padding:24px 16px;border-bottom:8px solid var(--sun)}
+.w{max-width:640px;margin:auto}
+h1{margin:0;font-size:2rem;font-weight:900}
+header p{margin:0 0 12px}
+input{width:100%;font:inherit;padding:12px;border-radius:8px;border:0;background:var(--card);color:var(--ink)}
+nav{display:flex;gap:8px;overflow-x:auto;padding:12px 16px}
+nav button{flex:1 0 auto;font:inherit;font-weight:700;padding:8px 14px;border-radius:8px;border:2px solid var(--brand);background:none;color:var(--ink)}
+nav button[aria-pressed=true]{background:var(--brand);color:var(--on)}
+main{padding:0 16px 24px}
+article{display:flex;justify-content:space-between;align-items:center;gap:12px;background:var(--card);padding:14px;margin-bottom:8px;border-radius:8px}
+h2{font-size:1.05rem;margin:0}
+article p{margin:0;color:var(--mute)}
+a{background:var(--sun);color:#14332a;font-weight:700;text-decoration:none;padding:8px 16px;border-radius:8px}
+#admin{background:var(--card);padding:14px;border-radius:8px;margin-bottom:12px;display:grid;gap:8px}
+#admin[hidden]{display:none}
+#admin input,#admin select{border:1px solid var(--mute)}
+#admin select,button.b{font:inherit;padding:8px 12px;border-radius:8px}
+button.b{border:2px solid var(--brand);background:none;color:var(--ink)}
+.acts{display:flex;gap:6px;flex-wrap:wrap}
+#login[hidden]{display:none}
+</style>
+</head>
+<body>
+<header><div class="w"><h1>دليل قرية بيرشمس</h1><p>مركز الباجور، محافظة المنوفية</p><input id="q" type="search" placeholder="ابحث عن محل أو خدمة" aria-label="بحث"></div></header>
+<nav class="w" id="tabs"></nav>
+<main class="w"><form id="admin" hidden><h2 id="ft">إضافة جديدة (للأدمن)</h2>
+<select id="c" aria-label="القسم"><option>المحلات</option><option>الخدمات</option><option>أرقام مهمة</option><option>الأخبار</option></select>
+<input id="n" required maxlength="80" placeholder="الاسم أو عنوان الخبر"><input id="d" maxlength="300" placeholder="الوصف"><input id="p" type="tel" maxlength="20" placeholder="رقم التليفون">
+<div class="acts"><button class="b">حفظ</button><button class="b" type="reset">إلغاء</button></div><p id="msg" role="status"></p></form><div id="list"></div><p><button type="button" class="b" id="open">دخول الأدمن</button></p><form id="login" hidden style="display:grid;gap:8px"><input id="em" type="email" required placeholder="البريد الإلكتروني"><input id="pw" type="password" required placeholder="كلمة السر"><button class="b">دخول</button><p id="lm" role="status"></p></form></main>
+<script type="module">
+/* الصق هنا إعدادات مشروعك من Firebase */
+const firebaseConfig={apiKey:"PUT_API_KEY",authDomain:"PUT_PROJECT.firebaseapp.com",projectId:"PUT_PROJECT",appId:"PUT_APP_ID"};
+const cats=["المحلات","الخدمات","أرقام مهمة","الأخبار"];
+const fixed=[["الإسعاف","طوارئ","123"],["النجدة","الشرطة","122"],["المطافئ","الحرائق","180"],["طوارئ الكهرباء","أعطال","121"],["طوارئ المياه","أعطال","125"],["طوارئ الغاز","تسرب","129"]].map(([n,d,p])=>({c:"أرقام مهمة",n,d,p}));
+const $=id=>document.getElementById(id);
+const esc=v=>String(v??"").replace(/[&<>"']/g,x=>"&#"+x.charCodeAt(0)+";");
+let cur=cats[0],rows=[],db=null,admin=false,editing=null,state="جار التحميل…";
+function draw(){
+const s=$("q").value.trim(),all=fixed.concat(rows);
+$("tabs").innerHTML=cats.map(k=>`<button aria-pressed="${!s&&k===cur}">${k}</button>`).join("");
+const items=all.filter(i=>s?(i.n+" "+i.d).includes(s):i.c===cur);
+$("list").innerHTML=items.map(i=>`<article><div><h2>${esc(i.n)}</h2><p>${esc(i.d)}</p></div><div class="acts">${i.p?`<a href="tel:${esc(String(i.p).replace(/[^0-9+]/g,""))}">اتصال ${esc(i.p)}</a>`:""}${admin&&i.id?`<button class="b" data-e="${esc(i.id)}">تعديل</button><button class="b" data-x="${esc(i.id)}">حذف</button>`:""}</div></article>`).join("")||`<p>${state||"لا توجد بيانات هنا بعد."}</p>`;
+}
+$("tabs").onclick=e=>{if(e.target.tagName==="BUTTON"){cur=e.target.textContent;$("q").value="";draw()}};
+$("q").oninput=draw;
+$("list").onclick=async e=>{const b=e.target,{e:ed,x}=b.dataset;
+if(ed){const i=rows.find(r=>r.id===ed);editing=ed;for(const k of ["c","n","d","p"])$(k).value=i[k]||"";$("ft").textContent="تعديل";$("admin").scrollIntoView()}
+if(x){if(!b.dataset.sure){b.dataset.sure=1;b.textContent="تأكيد الحذف";return}
+try{await db.doc("items/"+x).delete()}catch{$("msg").textContent="تعذر الحذف، حاول مرة أخرى."}}};
+$("admin").onreset=()=>{editing=null;$("ft").textContent="إضافة جديدة (للأدمن)"};
+$("admin").onsubmit=async e=>{e.preventDefault();
+const v={c:$("c").value,n:$("n").value.trim(),d:$("d").value.trim(),p:$("p").value.trim()};
+if(!v.n)return;
+try{await db.doc("items/"+(editing||Date.now().toString(36))).set(v);cur=v.c;$("admin").reset();$("msg").textContent="تم الحفظ.";draw()}catch{$("msg").textContent="تعذر الحفظ، حاول مرة أخرى."}};
+draw();
+$("open").onclick=async()=>{if(admin){await out();return}$("login").hidden=!$("login").hidden};
+let out;
+try{
+const B="https://www.gstatic.com/firebasejs/10.12.2/firebase-";
+const [A,F,U]=await Promise.all(["app","firestore","auth"].map(m=>import(B+m+".js")));
+const app=A.initializeApp(firebaseConfig),fs=F.getFirestore(app),auth=U.getAuth(app);
+db={doc:path=>({set:v=>F.setDoc(F.doc(fs,path),v),delete:()=>F.deleteDoc(F.doc(fs,path))})};
+out=()=>U.signOut(auth);
+$("login").onsubmit=async e=>{e.preventDefault();try{await U.signInWithEmailAndPassword(auth,$("em").value,$("pw").value);$("login").reset();$("login").hidden=true;$("lm").textContent=""}catch{$("lm").textContent="البريد أو كلمة السر غير صحيحة."}};
+U.onAuthStateChanged(auth,u=>{admin=!!u;$("admin").hidden=!u;$("open").textContent=u?"تسجيل خروج":"دخول الأدمن";draw()});
+F.onSnapshot(F.collection(fs,"items"),q=>{rows=q.docs.map(x=>({...x.data(),id:x.id}));state="";draw()},()=>{state="تعذر تحميل البيانات.";draw()});
+}catch{state="تعذر الاتصال، تأكد من الإنترنت وإعدادات Firebase.";draw()}
+</script>
+</body>
+</html>
