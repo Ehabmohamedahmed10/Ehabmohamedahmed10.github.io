@@ -10,7 +10,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="claude:search" content="دليل قرية بيرشمس بمركز الباجور، محافظة المنوفية: محلات وخدمات وأرقام طوارئ وأخبار، مع بحث وأزرار اتصال.">
-<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;700;900&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;700;900&display=swap" rel="stylesheet" media="print" onload="this.media=\'all\'">
 <style>
 :root{color-scheme:light;--bg:#eef4f0;--card:#fff;--ink:#14332a;--mute:#566b63;--brand:#0f5c46;--sun:#f2b632}
 @media(prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#0d1d18;--card:#163027;--ink:#e8f3ee;--mute:#9fbab0;--brand:#2b8a6b}}
@@ -40,10 +40,12 @@ form{display:grid;gap:8px}
 <input id="f" type="file" accept="image/*" aria-label="اختر صورة">
 <div class="acts"><button class="b" id="save">حفظ</button><button class="b" type="reset">إلغاء</button></div><p id="msg" role="status"></p></form>
 <div id="list"></div>
+<form id="chg" hidden><h2>تغيير كلمة السر</h2><input id="np" type="password" required minlength="10" autocomplete="new-password" placeholder="كلمة سر جديدة (10 حروف على الأقل)"><button class="b">تغيير</button><p id="cm" role="status"></p></form>
 <p><button type="button" class="b" id="open">دخول الأدمن</button></p>
 <form id="login" hidden><input id="em" type="email" required placeholder="البريد الإلكتروني"><input id="pw" type="password" required placeholder="كلمة السر"><label><input type="checkbox" style="width:auto" onchange="pw.type=this.checked?'text':'password'"> إظهار كلمة السر</label><button class="b">دخول</button><p id="lm" role="status"></p></form></main>
 <nav id="nav"></nav>
 <script type="module">
+if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js");
 const firebaseConfig={apiKey:"AIzaSyCnjV8FdT3QR8socXENFXNg-YCDp6jVKnE",authDomain:"bershams-guide-20de6.firebaseapp.com",projectId:"bershams-guide-20de6",appId:"1:185174586193:web:210641fac0175ccea3d970"};
 const tabs={"الرئيسية":["الأخبار"],"الدليل":["المحلات","الخدمات"],"الأرقام":["أرقام مهمة","المواصلات"],"الصور":["صور"]};
 const fixed=[["الإسعاف","123"],["النجدة","122"],["المطافئ","180"],["طوارئ الكهرباء","121"],["طوارئ المياه","125"],["طوارئ الغاز","129"]].map(([n,p])=>({c:"أرقام مهمة",n,d:"طوارئ",p}));
@@ -81,14 +83,15 @@ let times,day;
 const cairo=()=>Object.fromEntries(new Intl.DateTimeFormat("en-GB",{timeZone:"Africa/Cairo",year:"numeric",month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit",second:"2-digit",hourCycle:"h23"}).formatToParts(new Date()).map(x=>[x.type,x.value]));
 const names={Fajr:"الفجر",Sunrise:"الشروق",Dhuhr:"الظهر",Asr:"العصر",Maghrib:"المغرب",Isha:"العشاء"};
 async function load(){const t=cairo();day=`${t.day}-${t.month}-${t.year}`;
-try{const r=await fetch(`https://api.aladhan.com/v1/timings/${day}?latitude=30.43&longitude=31.03&method=5&timezonestring=Africa/Cairo`);times=(await r.json()).data.timings;tick()}
+try{const r=await fetch(`https://api.aladhan.com/v1/timings/${day}?latitude=30.43&longitude=31.03&method=5&timezonestring=Africa/Cairo`);times=(await r.json()).data.timings;try{localStorage.setItem("pray",JSON.stringify({day,times}))}catch{}tick()}
 catch{times=null;$("pray").textContent="تعذر تحميل مواقيت الصلاة."}}
 function tick(){const t=cairo();if(`${t.day}-${t.month}-${t.year}`!==day){load();return}if(!times)return;
 const now=t.hour*3600+t.minute*60+ +t.second,sec=k=>{const[h,m]=times[k].split(":");return h*3600+m*60};
 const next=Object.keys(names).find(k=>k!=="Sunrise"&&sec(k)>now)||"Fajr";
 const left=(sec(next)-now+86400)%86400,two=x=>String(Math.floor(x)).padStart(2,"0");
 $("pray").innerHTML=`<h2>مواقيت الصلاة</h2>`+Object.keys(names).map(k=>{const[h,m]=times[k].split(":");return`<div class="r ${k===next?"n":""}"><span>${names[k]}</span><span>${h%12||12}:${m.slice(0,2)} ${h<12?"ص":"م"}</span></div>`}).join("")+`<p>الصلاة الجاية: ${names[next]}، متبقي ${two(left/3600)}:${two(left%3600/60)}:${two(left%60)}</p>`}
-load();setInterval(tick,1000);
+try{const c=JSON.parse(localStorage.getItem("pray")),t=cairo();if(c?.day===`${t.day}-${t.month}-${t.year}`){({day,times}=c);tick()}}catch{}
+if(!times)load();setInterval(tick,1000);
 
 let ask;
 $("inst").hidden=matchMedia("(display-mode: standalone)").matches||!!navigator.standalone;
@@ -97,15 +100,17 @@ addEventListener("appinstalled",()=>{$("inst").hidden=true;$("hint").textContent
 $("inst").onclick=async()=>{if(ask){ask.prompt();await ask.userChoice;ask=null}else $("hint").textContent="من Chrome دوس ⋮ ثم «إضافة إلى الشاشة الرئيسية». في آيفون: زر المشاركة ثم «إضافة إلى الشاشة الرئيسية»."};
 $("share").onclick=async()=>{const url=location.origin+location.pathname;try{if(navigator.share)await navigator.share({title:"دليل قرية بيرشمس",url});else{await navigator.clipboard.writeText(url);$("hint").textContent="تم نسخ الرابط."}}catch{}};
 fileBox();draw();
+$("login").onsubmit=e=>{e.preventDefault();$("lm").textContent="استنى التحميل وحاول تاني."};
 $("open").onclick=async()=>{if(admin){await out();return}$("login").hidden=!$("login").hidden};
 try{
 const B="https://www.gstatic.com/firebasejs/10.12.2/firebase-";
 const [A,F,U]=await Promise.all(["app","firestore","auth"].map(m=>import(B+m+".js")));
-const app=A.initializeApp(firebaseConfig),fs=F.getFirestore(app),auth=U.getAuth(app);
+const app=A.initializeApp(firebaseConfig),fs=F.initializeFirestore(app,{localCache:F.persistentLocalCache()}),auth=U.getAuth(app);
 db={set:(id,v)=>F.setDoc(F.doc(fs,"items",id),v),del:id=>F.deleteDoc(F.doc(fs,"items",id))};
 out=()=>U.signOut(auth);
+$("chg").onsubmit=async e=>{e.preventDefault();try{await U.updatePassword(auth.currentUser,$("np").value);$("chg").reset();$("cm").textContent="تم تغيير كلمة السر."}catch(err){$("cm").textContent=err.code==="auth/requires-recent-login"?"سجّل خروج وادخل تاني ثم غيّرها.":"تعذر التغيير: "+(err.code||err.message)}};
 $("login").onsubmit=async e=>{e.preventDefault();try{await U.signInWithEmailAndPassword(auth,$("em").value.trim(),$("pw").value);$("login").reset();$("login").hidden=true;$("lm").textContent=""}catch(err){$("lm").textContent="تعذر الدخول: "+(err.code||err.message)}};
-U.onAuthStateChanged(auth,u=>{admin=!!u;$("admin").hidden=!u;if(u)$("login").hidden=true;$("open").textContent=u?"تسجيل خروج":"دخول الأدمن";draw()});
+U.onAuthStateChanged(auth,u=>{admin=!!u;$("admin").hidden=!u;$("chg").hidden=!u;if(u)$("login").hidden=true;$("open").textContent=u?"تسجيل خروج":"دخول الأدمن";draw()});
 F.onSnapshot(F.collection(fs,"items"),q=>{rows=q.docs.map(x=>({...x.data(),id:x.id})).sort((a,b)=>b.id.localeCompare(a.id));state="";draw()},()=>{state="تعذر تحميل البيانات.";draw()});
 }catch{state="تعذر الاتصال، تأكد من الإنترنت.";draw()}
 </script></body></html>
