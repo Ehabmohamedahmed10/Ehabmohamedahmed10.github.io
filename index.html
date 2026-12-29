@@ -42,7 +42,7 @@ form{display:grid;gap:8px}
 <div id="list"></div>
 <form id="chg" hidden><h2>تغيير كلمة السر</h2><input id="np" type="password" required minlength="10" autocomplete="new-password" placeholder="كلمة سر جديدة (10 حروف على الأقل)"><button class="b">تغيير</button><p id="cm" role="status"></p></form>
 <p><button type="button" class="b" id="open">دخول الأدمن</button></p>
-<form id="login" hidden><input id="em" type="email" required placeholder="البريد الإلكتروني"><input id="pw" type="password" required placeholder="كلمة السر"><label><input type="checkbox" style="width:auto" onchange="pw.type=this.checked?'text':'password'"> إظهار كلمة السر</label><button class="b">دخول</button><p id="lm" role="status"></p></form></main>
+<form id="login" hidden><input id="em" type="email" required placeholder="البريد الإلكتروني"><input id="pw" type="password" required placeholder="كلمة السر"><label><input type="checkbox" style="width:auto" onchange="pw.type=this.checked?'text':'password'"> إظهار كلمة السر</label><button class="b">دخول</button><p id="lm" role="status"></p><small>إصدار 3</small></form></main>
 <nav id="nav"></nav>
 <script type="module">
 if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js");
@@ -109,8 +109,8 @@ const app=A.initializeApp(firebaseConfig),fs=F.initializeFirestore(app,{localCac
 db={set:(id,v)=>F.setDoc(F.doc(fs,"items",id),v),del:id=>F.deleteDoc(F.doc(fs,"items",id))};
 out=()=>U.signOut(auth);
 $("chg").onsubmit=async e=>{e.preventDefault();try{await U.updatePassword(auth.currentUser,$("np").value);$("chg").reset();$("cm").textContent="تم تغيير كلمة السر."}catch(err){$("cm").textContent=err.code==="auth/requires-recent-login"?"سجّل خروج وادخل تاني ثم غيّرها.":"تعذر التغيير: "+(err.code||err.message)}};
-$("login").onsubmit=async e=>{e.preventDefault();try{await U.signInWithEmailAndPassword(auth,$("em").value.trim(),$("pw").value);$("login").reset();$("login").hidden=true;$("lm").textContent=""}catch(err){$("lm").textContent="تعذر الدخول: "+(err.code||err.message)}};
+$("login").onsubmit=async e=>{e.preventDefault();$("lm").textContent="جار الدخول…";const slow=setTimeout(()=>$("lm").textContent="الاتصال بطيء أو متوقف. جرّب شبكة تانية (واي فاي أو بيانات).",15000);try{await U.signInWithEmailAndPassword(auth,$("em").value.trim(),$("pw").value);$("login").reset();$("login").hidden=true;$("lm").textContent="";clearTimeout(slow);scrollTo(0,0);$("msg").textContent="دخلت كأدمن."}catch(err){clearTimeout(slow);$("lm").textContent="تعذر الدخول: "+(err.code||err.message)}};
 U.onAuthStateChanged(auth,u=>{admin=!!u;$("admin").hidden=!u;$("chg").hidden=!u;if(u)$("login").hidden=true;$("open").textContent=u?"تسجيل خروج":"دخول الأدمن";draw()});
 F.onSnapshot(F.collection(fs,"items"),q=>{rows=q.docs.map(x=>({...x.data(),id:x.id})).sort((a,b)=>b.id.localeCompare(a.id));state="";draw()},()=>{state="تعذر تحميل البيانات.";draw()});
-}catch{state="تعذر الاتصال، تأكد من الإنترنت.";draw()}
+}catch(err){state="تعذر الاتصال، تأكد من الإنترنت.";draw();$("login").onsubmit=e=>{e.preventDefault();$("lm").textContent="تعذر تشغيل الدخول: "+(err.code||err.message)}}
 </script></body></html>
