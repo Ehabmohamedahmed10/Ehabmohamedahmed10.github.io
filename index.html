@@ -33,7 +33,7 @@ form{display:grid;gap:8px}
 #nav button{flex:1;border:0;border-radius:8px;background:none;color:var(--ink);padding:8px 2px;font-weight:700}
 </style></head><body>
 <header><div class="w"><h1>دليل قرية بيرشمس</h1><p>مركز الباجور، محافظة المنوفية</p><input id="q" type="search" placeholder="ابحث عن محل أو خدمة أو رقم" aria-label="بحث"></div></header>
-<main class="w"><section id="pray">جار تحميل مواقيت الصلاة…</section>
+<main class="w"><img src="banner.jpg" alt="جمعية شمس الخير الخيرية" style="display:block;width:100%;max-width:360px;margin-inline:auto;border-radius:10px;margin-bottom:10px"><div class="acts" style="margin-bottom:10px"><button type="button" class="b" id="inst" style="flex:1;background:var(--brand);color:#fff">⬇️ تحميل التطبيق</button><button type="button" class="b" id="share">📤 مشاركة</button></div><p id="hint" role="status"></p><section id="pray">جار تحميل مواقيت الصلاة…</section>
 <div id="chips"></div>
 <form id="admin" hidden><h2 id="ft">إضافة جديدة (للأدمن)</h2><select id="c" aria-label="القسم"></select>
 <input id="n" required maxlength="80" placeholder="الاسم أو العنوان"><input id="d" maxlength="300" placeholder="الوصف"><input id="p" type="tel" maxlength="20" placeholder="رقم التليفون">
@@ -90,6 +90,12 @@ const left=(sec(next)-now+86400)%86400,two=x=>String(Math.floor(x)).padStart(2,"
 $("pray").innerHTML=`<h2>مواقيت الصلاة</h2>`+Object.keys(names).map(k=>{const[h,m]=times[k].split(":");return`<div class="r ${k===next?"n":""}"><span>${names[k]}</span><span>${h%12||12}:${m.slice(0,2)} ${h<12?"ص":"م"}</span></div>`}).join("")+`<p>الصلاة الجاية: ${names[next]}، متبقي ${two(left/3600)}:${two(left%3600/60)}:${two(left%60)}</p>`}
 load();setInterval(tick,1000);
 
+let ask;
+$("inst").hidden=matchMedia("(display-mode: standalone)").matches||!!navigator.standalone;
+addEventListener("beforeinstallprompt",e=>{e.preventDefault();ask=e});
+addEventListener("appinstalled",()=>{$("inst").hidden=true;$("hint").textContent=""});
+$("inst").onclick=async()=>{if(ask){ask.prompt();await ask.userChoice;ask=null}else $("hint").textContent="من Chrome دوس ⋮ ثم «إضافة إلى الشاشة الرئيسية». في آيفون: زر المشاركة ثم «إضافة إلى الشاشة الرئيسية»."};
+$("share").onclick=async()=>{const url=location.origin+location.pathname;try{if(navigator.share)await navigator.share({title:"دليل قرية بيرشمس",url});else{await navigator.clipboard.writeText(url);$("hint").textContent="تم نسخ الرابط."}}catch{}};
 fileBox();draw();
 $("open").onclick=async()=>{if(admin){await out();return}$("login").hidden=!$("login").hidden};
 try{
