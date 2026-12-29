@@ -45,10 +45,10 @@ button.b{border:2px solid var(--brand);background:none;color:var(--ink)}
 <main class="w"><form id="admin" hidden><h2 id="ft">إضافة جديدة (للأدمن)</h2>
 <select id="c" aria-label="القسم"><option>المحلات</option><option>الخدمات</option><option>أرقام مهمة</option><option>الأخبار</option></select>
 <input id="n" required maxlength="80" placeholder="الاسم أو عنوان الخبر"><input id="d" maxlength="300" placeholder="الوصف"><input id="p" type="tel" maxlength="20" placeholder="رقم التليفون">
-<div class="acts"><button class="b">حفظ</button><button class="b" type="reset">إلغاء</button></div><p id="msg" role="status"></p></form><div id="list"></div><p><button type="button" class="b" id="open">دخول الأدمن</button></p><form id="login" hidden style="display:grid;gap:8px"><input id="em" type="email" required placeholder="البريد الإلكتروني"><input id="pw" type="password" required placeholder="كلمة السر"><button class="b">دخول</button><p id="lm" role="status"></p></form></main>
+<div class="acts"><button class="b">حفظ</button><button class="b" type="reset">إلغاء</button></div><p id="msg" role="status"></p></form><div id="list"></div><p><button type="button" class="b" id="open">دخول الأدمن</button></p><form id="login" hidden style="display:grid;gap:8px"><input id="em" type="email" required placeholder="البريد الإلكتروني"><input id="pw" type="password" required placeholder="كلمة السر"><label><input type="checkbox" style="width:auto" onchange="pw.type=this.checked?'text':'password'"> إظهار كلمة السر</label><button class="b">دخول</button><p id="lm" role="status"></p></form></main>
 <script type="module">
 /* الصق هنا إعدادات مشروعك من Firebase */
-const firebaseConfig={apiKey:"PUT_API_KEY",authDomain:"PUT_PROJECT.firebaseapp.com",projectId:"PUT_PROJECT",appId:"PUT_APP_ID"};
+const firebaseConfig={apiKey:"AIzaSyCnjV8FdT3QR8socXENFXNg-YCDp6jVKnE",authDomain:"bershams-guide-20de6.firebaseapp.com",projectId:"bershams-guide-20de6",appId:"1:185174586193:web:210641fac0175ccea3d970"};
 const cats=["المحلات","الخدمات","أرقام مهمة","الأخبار"];
 const fixed=[["الإسعاف","طوارئ","123"],["النجدة","الشرطة","122"],["المطافئ","الحرائق","180"],["طوارئ الكهرباء","أعطال","121"],["طوارئ المياه","أعطال","125"],["طوارئ الغاز","تسرب","129"]].map(([n,d,p])=>({c:"أرقام مهمة",n,d,p}));
 const $=id=>document.getElementById(id);
@@ -80,7 +80,7 @@ const [A,F,U]=await Promise.all(["app","firestore","auth"].map(m=>import(B+m+".j
 const app=A.initializeApp(firebaseConfig),fs=F.getFirestore(app),auth=U.getAuth(app);
 db={doc:path=>({set:v=>F.setDoc(F.doc(fs,path),v),delete:()=>F.deleteDoc(F.doc(fs,path))})};
 out=()=>U.signOut(auth);
-$("login").onsubmit=async e=>{e.preventDefault();try{await U.signInWithEmailAndPassword(auth,$("em").value,$("pw").value);$("login").reset();$("login").hidden=true;$("lm").textContent=""}catch{$("lm").textContent="البريد أو كلمة السر غير صحيحة."}};
+$("login").onsubmit=async e=>{e.preventDefault();try{await U.signInWithEmailAndPassword(auth,$("em").value.trim(),$("pw").value);$("login").reset();$("login").hidden=true;$("lm").textContent=""}catch(err){$("lm").textContent="تعذر الدخول: "+(err.code||err.message)}};
 U.onAuthStateChanged(auth,u=>{admin=!!u;$("admin").hidden=!u;$("open").textContent=u?"تسجيل خروج":"دخول الأدمن";draw()});
 F.onSnapshot(F.collection(fs,"items"),q=>{rows=q.docs.map(x=>({...x.data(),id:x.id}));state="";draw()},()=>{state="تعذر تحميل البيانات.";draw()});
 }catch{state="تعذر الاتصال، تأكد من الإنترنت وإعدادات Firebase.";draw()}
