@@ -33,8 +33,14 @@ form{display:grid;gap:8px}.box{background:var(--card);border-radius:10px;padding
 #nav button{flex:1;border:0;border-radius:8px;background:none;color:var(--ink);padding:8px 2px;font-weight:700}
 </style></head><body>
 <header><div class="w"><h1>دليل قرية بيرشمس</h1><p>مركز الباجور، محافظة المنوفية</p><input id="q" type="search" placeholder="ابحث عن محل أو خدمة أو رقم" aria-label="بحث"></div></header>
-<main class="w"><img src="banner.jpg" alt="جمعية شمس الخير الخيرية" style="display:block;width:100%;max-width:360px;margin-inline:auto;border-radius:10px;margin-bottom:10px"><div class="acts" style="margin-bottom:10px"><button type="button" class="b" id="inst" style="flex:1;background:var(--brand);color:#fff">⬇️ تحميل التطبيق</button><button type="button" class="b" id="share">📤 مشاركة</button></div><p id="hint" role="status"></p><section id="pray">جار تحميل مواقيت الصلاة…</section>
+<main class="w"><img src="banner.jpg" alt="جمعية شمس الخير الخيرية" style="display:block;width:100%;max-width:360px;margin-inline:auto;border-radius:10px;margin-bottom:10px"><div class="acts" style="margin-bottom:10px"><button type="button" class="b" id="inst" style="flex:1;background:var(--brand);color:#fff">⬇️ تحميل التطبيق</button><button type="button" class="b" id="share">📤 مشاركة</button></div><p id="hint" role="status"></p><button type="button" class="b" id="addme" style="width:100%;margin-bottom:10px">➕ أضف نشاطك إلى الدليل</button>
+<form id="req" hidden><h2>أضف نشاطك إلى الدليل</h2><select id="rc" aria-label="القسم"><option value="الخدمات">حرفيين</option><option value="الأطباء">أطباء</option><option value="الصيدليات">صيدليات</option></select>
+<input id="rn" required minlength="2" maxlength="80" placeholder="الاسم"><input id="rs" maxlength="80" placeholder="الحرفة أو التخصص"><input id="ra" required maxlength="200" placeholder="العنوان"><input id="rp" type="tel" required maxlength="20" placeholder="رقم الهاتف">
+<input id="rg" readonly dir="ltr" placeholder="الموقع (اختياري)"><button type="button" class="b" id="rgps">📍 أنا واقف في مكان النشاط</button>
+<input id="hp" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-9999px">
+<label><input type="checkbox" required style="width:auto"> أنا صاحب النشاط أو مفوض عنه، وأوافق على نشر البيانات</label><button class="b" id="rsend">إرسال للمراجعة</button><p id="rm" role="status"></p></form><section id="pray">جار تحميل مواقيت الصلاة…</section>
 <details id="stats" class="box" hidden><summary>📊 الإحصائيات والنسخة الاحتياطية</summary><div id="nums" class="acts"></div><button type="button" class="b" id="bak">⬇️ نسخة احتياطية</button></details>
+<div id="reqs"></div>
 <div id="chips"></div>
 <form id="admin" hidden><h2 id="ft">إضافة جديدة (للأدمن)</h2><select id="c" aria-label="القسم"></select>
 <input id="n" required maxlength="80" placeholder="الاسم أو العنوان"><input id="s" maxlength="80"><input id="a" maxlength="200"><input id="d" maxlength="300" placeholder="الوصف"><input id="p" type="tel" maxlength="20" placeholder="رقم التليفون">
@@ -46,7 +52,7 @@ form{display:grid;gap:8px}.box{background:var(--card);border-radius:10px;padding
 <div id="list"></div>
 <form id="chg" hidden><h2>تغيير كلمة السر</h2><input id="np" type="password" required minlength="10" autocomplete="new-password" placeholder="كلمة سر جديدة (10 حروف على الأقل)"><button class="b">تغيير</button><p id="cm" role="status"></p></form>
 <p><button type="button" class="b" id="open">دخول الأدمن</button></p>
-<form id="login" hidden><input id="em" type="email" required placeholder="البريد الإلكتروني"><input id="pw" type="password" required placeholder="كلمة السر"><label><input type="checkbox" style="width:auto" onchange="pw.type=this.checked?'text':'password'"> إظهار كلمة السر</label><button class="b">دخول</button><p id="lm" role="status"></p><small>إصدار 5</small></form></main>
+<form id="login" hidden><input id="em" type="email" required placeholder="البريد الإلكتروني"><input id="pw" type="password" required placeholder="كلمة السر"><label><input type="checkbox" style="width:auto" onchange="pw.type=this.checked?'text':'password'"> إظهار كلمة السر</label><button class="b">دخول</button><p id="lm" role="status"></p><small>إصدار 6</small></form></main>
 <nav id="nav"></nav>
 <script type="module">
 if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js");
@@ -55,7 +61,7 @@ const tabs={"الرئيسية":["الأخبار"],"الدليل":["المحلا�
 const fixed=[["الإسعاف","123"],["النجدة","122"],["المطافئ","180"],["طوارئ الكهرباء","121"],["طوارئ المياه","125"],["طوارئ الغاز","129"]].map(([n,p])=>({c:"أرقام مهمة",n,d:"طوارئ",p}));
 const $=id=>document.getElementById(id);
 const esc=v=>String(v??"").replace(/[&<>"']/g,x=>"&#"+x.charCodeAt(0)+";");
-let tab="الرئيسية",cat="الأخبار",rows=[],db,out,admin=false,editing=null,state="جار التحميل…";
+let tab="الرئيسية",cat="الأخبار",rows=[],db,out,admin=false,editing=null,state="جار التحميل…",reqs=[],stop;
 /* الاسم المحفوظ في قاعدة البيانات يبقى «الخدمات»، والظاهر «الحرفيين» */
 const label=c=>c==="الخدمات"?"🔧 الحرفيين":c==="الأطباء"?"🩺 الأطباء":c==="الصيدليات"?"💊 الصيدليات":c==="الأخبار"?"📢 أخبار وإعلانات بيرشمس":c;
 let here=null,only=false;
@@ -78,7 +84,9 @@ let items=fixed.concat(rows).filter(i=>s?[i.n,i.s,i.a,i.d].join(" ").includes(s)
 if(!s&&extra[cat]){$("chips").innerHTML+=`<button class="b" data-near aria-pressed="${!!here}">📍 الأقرب ليا</button><button class="b" data-only aria-pressed="${only}">✅ الموثق فقط</button>${items.some(i=>i.v)?"<small>التوثيق يعني مراجعة بيانات التواصل والنشاط، وليس ضمان جودة الخدمة أو اعتمادًا مهنيًا.</small>":""}`;if(only)items=items.filter(i=>i.v);if(here)items.sort((a,b)=>km(a.g)-km(b.g))}
 if(!s&&cat==="الأخبار")items.sort((a,b)=>(b.h?1:0)-(a.h?1:0));
 const nums=["الخدمات","الأطباء","الصيدليات","الأخبار"].map(c=>[c,rows.filter(i=>i.c===c).length]),biz=rows.filter(i=>extra[i.c]);
-$("nums").innerHTML=nums.map(([c,n])=>`<button type="button" class="b" data-c="${c}">${label(c)}: ${n}</button>`).join("")+`<p>موثق: ${biz.filter(i=>i.v).length}، غير موثق: ${biz.filter(i=>!i.v).length}</p>`;
+$("nums").innerHTML=nums.map(([c,n])=>`<button type="button" class="b" data-c="${c}">${label(c)}: ${n}</button>`).join("")+`<p>موثق: ${biz.filter(i=>i.v).length}، غير موثق: ${biz.filter(i=>!i.v).length}</p><p>طلبات الإضافة: ${reqs.length}، قيد المراجعة: ${reqs.filter(r=>r.st==="pending").length}، مقبول: ${reqs.filter(r=>r.st==="accepted").length}، مرفوض: ${reqs.filter(r=>r.st==="rejected").length}</p>`;
+const ar={pending:"قيد المراجعة",accepted:"مقبول",rejected:"مرفوض"};
+$("reqs").innerHTML=admin&&reqs.length?`<details class="box" ${reqs.some(r=>r.st==="pending")?"open":""}><summary>📥 طلبات إضافة الأنشطة (${reqs.filter(r=>r.st==="pending").length} قيد المراجعة)</summary>${reqs.map(r=>`<article><div><h2>${esc(r.n)}</h2><small>${esc(label(r.c))} - ${ar[r.st]||""}</small><p>${esc([r.s,r.a,r.p].filter(Boolean).join("\n"))}</p></div><div class="acts">${point(r.g)?`<a href="https://www.google.com/maps?q=${point(r.g)}" target="_blank" rel="noopener">الخريطة</a>`:""}${r.st==="pending"?`<button class="b" data-ok="${esc(r.id)}">قبول</button><button class="b" data-no="${esc(r.id)}">رفض</button>`:`<button class="b" data-rm="${esc(r.id)}">حذف الطلب</button>`}</div></article>`).join("")}</details>`:"";
 $("list").innerHTML=items.map(i=>`<article class="${i.h?"hot":""}">${i.i?`<img src="${esc(i.i)}" alt="${esc(i.n)}">`:""}<div><h2>${esc(i.n)}</h2>${i.v?"<small>✅ تم التحقق من البيانات</small>":""}<p>${esc([i.s,i.a,i.d,i.t,here&&isFinite(km(i.g))?"يبعد "+km(i.g).toFixed(1)+" كم":""].filter(Boolean).join("\n"))}</p></div><div class="acts">${i.p?`<a href="tel:${esc(String(i.p).replace(/[^0-9+]/g,""))}">اتصال ${esc(i.p)}</a>`:""}${point(i.g)||mapUrl(i.m)?`<a href="${esc(point(i.g)?"https://www.google.com/maps?q="+point(i.g):mapUrl(i.m))}" target="_blank" rel="noopener">الموقع على الخريطة</a>`:""}${i.c==="الأخبار"&&i.id?`<button class="b" data-sh="${esc(i.id)}">📤 مشاركة</button>`:""}${admin&&i.id?`<button class="b" data-e="${esc(i.id)}">تعديل</button><button class="b" data-x="${esc(i.id)}">حذف</button>`:""}</div></article>`).join("")||`<p>${state||"لا توجد بيانات هنا بعد."}</p>`;
 }
 $("nav").onclick=e=>{const b=e.target.closest("button");if(!b)return;tab=b.textContent;cat=tabs[tab][0];$("q").value="";$("c").value=cat;fileBox();draw();scrollTo(0,0)};
@@ -86,6 +94,8 @@ $("chips").onclick=async e=>{const b=e.target.closest("button");if(!b)return;
 if("only" in b.dataset){only=!only;return draw()}
 if("near" in b.dataset){try{here=here?null:await geo()}catch{$("hint").textContent="تعذر تحديد موقعك. اسمح بالوصول للموقع.";scrollTo(0,0)}return draw()}cat=b.dataset.c;$("c").value=cat;fileBox();draw()};
 $("q").oninput=draw;
+$("addme").onclick=()=>$("req").hidden=!$("req").hidden;
+$("rgps").onclick=async()=>{try{$("rg").value=(await geo()).map(n=>n.toFixed(6)).join(",")}catch{$("rm").textContent="تعذر تحديد الموقع، ممكن ترسل من غيره."}};
 $("gps").onclick=async()=>{try{$("g").value=(await geo()).map(n=>n.toFixed(6)).join(",")}catch{$("msg").textContent="تعذر تحديد الموقع."}};
 $("nums").onclick=e=>{const c=e.target.dataset.c;if(!c)return;tab=Object.keys(tabs).find(t=>tabs[t].includes(c));cat=c;$("c").value=c;fileBox();draw()};
 $("bak").onclick=()=>{const l=document.createElement("a");l.href=URL.createObjectURL(new Blob([JSON.stringify(rows)],{type:"application/json"}));l.download="bershams-backup.json";l.click()};$("c").onchange=fileBox;
@@ -139,9 +149,29 @@ const [A,F,U]=await Promise.all(["app","firestore","auth"].map(m=>import(B+m+".j
 const app=A.initializeApp(firebaseConfig),fs=F.initializeFirestore(app,{localCache:F.persistentLocalCache()}),auth=U.getAuth(app);
 db={set:(id,v)=>F.setDoc(F.doc(fs,"items",id),v),del:id=>F.deleteDoc(F.doc(fs,"items",id))};
 out=()=>U.signOut(auth);
+$("req").onsubmit=async e=>{e.preventDefault();const say=t=>$("rm").textContent=t;
+if($("hp").value)return;
+const p=$("rp").value.replace(/[٠-٩]/g,d=>"٠١٢٣٤٥٦٧٨٩".indexOf(d)).replace(/[\s-]/g,""),c=$("rc").value;
+const v={c,n:$("rn").value.trim(),s:$("rs").value.trim(),a:$("ra").value.trim(),p,g:$("rg").value,st:"pending"};
+if(!/^0\d{9,10}$/.test(p))return say("اكتب رقم تليفون صحيح يبدأ بـ 0.");
+if(v.n.length<2||!v.a)return say("اكتب الاسم والعنوان.");
+if(rows.some(r=>r.c===c&&r.p===p))return say("النشاط ده موجود بالفعل في الدليل.");
+let last=0;try{last=+localStorage.getItem("sent")}catch{}
+if(Date.now()-last<120000)return say("استنى دقيقتين قبل إرسال طلب تاني.");
+$("rsend").disabled=true;say("جار الإرسال…");
+try{await F.setDoc(F.doc(fs,"requests",c+"_"+p),{...v,at:F.serverTimestamp()});try{localStorage.setItem("sent",Date.now())}catch{}$("req").reset();say("تم إرسال طلبك، وهيظهر بعد مراجعة الإدارة.")}
+catch{say("تعذر الإرسال. ممكن يكون فيه طلب بنفس الرقم قبل كده.")}
+$("rsend").disabled=false};
+$("reqs").onclick=async e=>{const{ok,no,rm}=e.target.dataset,id=ok||no||rm,r=reqs.find(x=>x.id===id);if(!r)return;
+try{if(rm)return await F.deleteDoc(F.doc(fs,"requests",id));
+e.target.disabled=true;
+if(ok)await db.set(Date.now().toString(36),{c:r.c,n:r.n,s:r.s,a:r.a,p:r.p,g:point(r.g)?r.g:"",d:"",m:"",v:false});
+await F.setDoc(F.doc(fs,"requests",id),{st:ok?"accepted":"rejected"},{merge:true})}
+catch{$("hint").textContent="تعذر تنفيذ الطلب.";scrollTo(0,0)}};
 $("chg").onsubmit=async e=>{e.preventDefault();try{await U.updatePassword(auth.currentUser,$("np").value);$("chg").reset();$("cm").textContent="تم تغيير كلمة السر."}catch(err){$("cm").textContent=err.code==="auth/requires-recent-login"?"سجّل خروج وادخل تاني ثم غيّرها.":"تعذر التغيير: "+(err.code||err.message)}};
 $("login").onsubmit=async e=>{e.preventDefault();$("lm").textContent="جار الدخول…";const slow=setTimeout(()=>$("lm").textContent="الاتصال بطيء أو متوقف. جرّب شبكة تانية (واي فاي أو بيانات).",15000);try{await U.signInWithEmailAndPassword(auth,$("em").value.trim(),$("pw").value);$("login").reset();$("login").hidden=true;$("lm").textContent="";clearTimeout(slow);scrollTo(0,0);$("msg").textContent="دخلت كأدمن."}catch(err){clearTimeout(slow);$("lm").textContent="تعذر الدخول: "+(err.code||err.message)}};
-U.onAuthStateChanged(auth,u=>{admin=!!u;$("admin").hidden=!u;$("chg").hidden=!u;$("stats").hidden=!u;if(u)$("login").hidden=true;$("open").textContent=u?"تسجيل خروج":"دخول الأدمن";draw()});
+U.onAuthStateChanged(auth,u=>{admin=!!u;$("admin").hidden=!u;$("chg").hidden=!u;$("stats").hidden=!u;stop?.();stop=null;reqs=[];
+if(u)stop=F.onSnapshot(F.collection(fs,"requests"),q=>{reqs=q.docs.map(x=>({...x.data(),id:x.id}));draw()},()=>{$("hint").textContent="تعذر تحميل الطلبات. راجع قواعد Firebase."});if(u)$("login").hidden=true;$("open").textContent=u?"تسجيل خروج":"دخول الأدمن";draw()});
 F.onSnapshot(F.collection(fs,"items"),q=>{rows=q.docs.map(x=>({...x.data(),id:x.id})).sort((a,b)=>b.id.localeCompare(a.id));state="";draw()},()=>{state="تعذر تحميل البيانات.";draw()});
 }catch(err){state="تعذر الاتصال، تأكد من الإنترنت.";draw();$("login").onsubmit=e=>{e.preventDefault();$("lm").textContent="تعذر تشغيل الدخول: "+(err.code||err.message)}}
 </script></body></html>
