@@ -28,22 +28,25 @@ article{display:flex;justify-content:space-between;align-items:center;gap:10px;f
 article p{margin:0;color:var(--mute);white-space:pre-line}article img{width:100%;border-radius:8px}
 a{background:var(--sun);color:#14332a;font-weight:700;text-decoration:none;padding:8px 14px;border-radius:8px}
 .r{display:flex;justify-content:space-between;padding:7px 10px;border-radius:6px}.r.n{background:var(--brand);color:#fff}
-form{display:grid;gap:8px}
+form{display:grid;gap:8px}.box{background:var(--card);border-radius:10px;padding:14px;margin-bottom:10px}article.hot{border:3px solid var(--sun)}
 #nav{position:fixed;bottom:0;left:0;right:0;display:flex;background:var(--card);border-top:2px solid var(--brand);padding:6px 6px calc(6px + env(safe-area-inset-bottom))}
 #nav button{flex:1;border:0;border-radius:8px;background:none;color:var(--ink);padding:8px 2px;font-weight:700}
 </style></head><body>
 <header><div class="w"><h1>دليل قرية بيرشمس</h1><p>مركز الباجور، محافظة المنوفية</p><input id="q" type="search" placeholder="ابحث عن محل أو خدمة أو رقم" aria-label="بحث"></div></header>
 <main class="w"><img src="banner.jpg" alt="جمعية شمس الخير الخيرية" style="display:block;width:100%;max-width:360px;margin-inline:auto;border-radius:10px;margin-bottom:10px"><div class="acts" style="margin-bottom:10px"><button type="button" class="b" id="inst" style="flex:1;background:var(--brand);color:#fff">⬇️ تحميل التطبيق</button><button type="button" class="b" id="share">📤 مشاركة</button></div><p id="hint" role="status"></p><section id="pray">جار تحميل مواقيت الصلاة…</section>
+<details id="stats" class="box" hidden><summary>📊 الإحصائيات والنسخة الاحتياطية</summary><div id="nums" class="acts"></div><button type="button" class="b" id="bak">⬇️ نسخة احتياطية</button></details>
 <div id="chips"></div>
 <form id="admin" hidden><h2 id="ft">إضافة جديدة (للأدمن)</h2><select id="c" aria-label="القسم"></select>
 <input id="n" required maxlength="80" placeholder="الاسم أو العنوان"><input id="s" maxlength="80"><input id="a" maxlength="200"><input id="d" maxlength="300" placeholder="الوصف"><input id="p" type="tel" maxlength="20" placeholder="رقم التليفون">
 <input id="m" maxlength="500" dir="auto" placeholder="رابط الموقع من خرائط جوجل (اختياري)">
+<input id="g" dir="ltr" maxlength="40" placeholder="30.43,31.03"><button type="button" class="b" id="gps">📍 استخدم موقعي الحالي</button>
+<label id="vl"><input id="v" type="checkbox" style="width:auto"> تم التحقق من البيانات</label><label id="hl"><input id="h" type="checkbox" style="width:auto"> إعلان مهم</label>
 <input id="f" type="file" accept="image/*" aria-label="اختر صورة">
 <div class="acts"><button class="b" id="save">حفظ</button><button class="b" type="reset">إلغاء</button></div><p id="msg" role="status"></p></form>
 <div id="list"></div>
 <form id="chg" hidden><h2>تغيير كلمة السر</h2><input id="np" type="password" required minlength="10" autocomplete="new-password" placeholder="كلمة سر جديدة (10 حروف على الأقل)"><button class="b">تغيير</button><p id="cm" role="status"></p></form>
 <p><button type="button" class="b" id="open">دخول الأدمن</button></p>
-<form id="login" hidden><input id="em" type="email" required placeholder="البريد الإلكتروني"><input id="pw" type="password" required placeholder="كلمة السر"><label><input type="checkbox" style="width:auto" onchange="pw.type=this.checked?'text':'password'"> إظهار كلمة السر</label><button class="b">دخول</button><p id="lm" role="status"></p><small>إصدار 4</small></form></main>
+<form id="login" hidden><input id="em" type="email" required placeholder="البريد الإلكتروني"><input id="pw" type="password" required placeholder="كلمة السر"><label><input type="checkbox" style="width:auto" onchange="pw.type=this.checked?'text':'password'"> إظهار كلمة السر</label><button class="b">دخول</button><p id="lm" role="status"></p><small>إصدار 5</small></form></main>
 <nav id="nav"></nav>
 <script type="module">
 if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js");
@@ -54,10 +57,14 @@ const $=id=>document.getElementById(id);
 const esc=v=>String(v??"").replace(/[&<>"']/g,x=>"&#"+x.charCodeAt(0)+";");
 let tab="الرئيسية",cat="الأخبار",rows=[],db,out,admin=false,editing=null,state="جار التحميل…";
 /* الاسم المحفوظ في قاعدة البيانات يبقى «الخدمات»، والظاهر «الحرفيين» */
-const label=c=>c==="الخدمات"?"الحرفيين":c;
+const label=c=>c==="الخدمات"?"🔧 الحرفيين":c==="الأطباء"?"🩺 الأطباء":c==="الصيدليات"?"💊 الصيدليات":c==="الأخبار"?"📢 أخبار وإعلانات بيرشمس":c;
+let here=null,only=false;
+const geo=()=>new Promise((ok,no)=>navigator.geolocation.getCurrentPosition(p=>ok([p.coords.latitude,p.coords.longitude]),no,{enableHighAccuracy:true,timeout:10000}));
+const point=g=>{const m=String(g||"").match(/^\s*(-?\d+(\.\d+)?)\s*[,،]\s*(-?\d+(\.\d+)?)\s*$/);return m&&Math.abs(m[1])<=90&&Math.abs(m[3])<=180?[+m[1],+m[3]]:null};
+const km=g=>{const p=point(g);if(!p||!here)return Infinity;const r=Math.PI/180,a=Math.sin((p[0]-here[0])*r/2)**2+Math.cos(p[0]*r)*Math.cos(here[0]*r)*Math.sin((p[1]-here[1])*r/2)**2;return 12742*Math.asin(Math.sqrt(a))};
 const extra={"الخدمات":{n:"اسم الحرفي",s:"نوع الحرفة أو التخصص",a:"العنوان",m:1,d:"ملاحظات (اختياري)"},"الأطباء":{n:"اسم الطبيب",s:"التخصص",a:"عنوان العيادة",m:1},"الصيدليات":{n:"اسم الصيدلية",a:"العنوان",m:1}};
 $("c").innerHTML=Object.values(tabs).flat().map(c=>`<option value="${c}">${label(c)}</option>`).join("");
-const fileBox=()=>{const c=$("c").value,x=extra[c];$("f").hidden=c!=="صور";
+const fileBox=()=>{const c=$("c").value,x=extra[c];$("f").hidden=c!=="صور"&&c!=="الأخبار";$("hl").hidden=c!=="الأخبار";for(const k of ["g","gps","vl"])$(k).hidden=!x;
 $("n").placeholder=x?x.n:"الاسم أو العنوان";
 for(const k of ["s","a"]){$(k).hidden=!x?.[k];$(k).placeholder=x?.[k]||""}
 $("m").hidden=!x?.m;$("d").hidden=!!x&&!x.d;$("d").placeholder=x?.d||"الوصف"};
@@ -67,14 +74,24 @@ const s=$("q").value.trim();
 $("nav").innerHTML=Object.keys(tabs).map(t=>`<button aria-pressed="${t===tab}">${t}</button>`).join("");
 $("chips").innerHTML=!s&&tabs[tab].length>1?tabs[tab].map(c=>`<button class="b" data-c="${c}" aria-pressed="${c===cat}">${label(c)}</button>`).join(""):"";
 $("pray").hidden=!!s||tab!=="الرئيسية";
-const items=fixed.concat(rows).filter(i=>s?[i.n,i.s,i.a,i.d].join(" ").includes(s):i.c===cat);
-$("list").innerHTML=items.map(i=>`<article>${i.i?`<img src="${esc(i.i)}" alt="${esc(i.n)}">`:""}<div><h2>${esc(i.n)}</h2><p>${esc([i.s,i.a,i.d].filter(Boolean).join("\n"))}</p></div><div class="acts">${i.p?`<a href="tel:${esc(String(i.p).replace(/[^0-9+]/g,""))}">اتصال ${esc(i.p)}</a>`:""}${mapUrl(i.m)?`<a href="${esc(mapUrl(i.m))}" target="_blank" rel="noopener">الموقع على الخريطة</a>`:""}${admin&&i.id?`<button class="b" data-e="${esc(i.id)}">تعديل</button><button class="b" data-x="${esc(i.id)}">حذف</button>`:""}</div></article>`).join("")||`<p>${state||"لا توجد بيانات هنا بعد."}</p>`;
+let items=fixed.concat(rows).filter(i=>s?[i.n,i.s,i.a,i.d].join(" ").includes(s):i.c===cat);
+if(!s&&extra[cat]){$("chips").innerHTML+=`<button class="b" data-near aria-pressed="${!!here}">📍 الأقرب ليا</button><button class="b" data-only aria-pressed="${only}">✅ الموثق فقط</button>${items.some(i=>i.v)?"<small>التوثيق يعني مراجعة بيانات التواصل والنشاط، وليس ضمان جودة الخدمة أو اعتمادًا مهنيًا.</small>":""}`;if(only)items=items.filter(i=>i.v);if(here)items.sort((a,b)=>km(a.g)-km(b.g))}
+if(!s&&cat==="الأخبار")items.sort((a,b)=>(b.h?1:0)-(a.h?1:0));
+const nums=["الخدمات","الأطباء","الصيدليات","الأخبار"].map(c=>[c,rows.filter(i=>i.c===c).length]),biz=rows.filter(i=>extra[i.c]);
+$("nums").innerHTML=nums.map(([c,n])=>`<button type="button" class="b" data-c="${c}">${label(c)}: ${n}</button>`).join("")+`<p>موثق: ${biz.filter(i=>i.v).length}، غير موثق: ${biz.filter(i=>!i.v).length}</p>`;
+$("list").innerHTML=items.map(i=>`<article class="${i.h?"hot":""}">${i.i?`<img src="${esc(i.i)}" alt="${esc(i.n)}">`:""}<div><h2>${esc(i.n)}</h2>${i.v?"<small>✅ تم التحقق من البيانات</small>":""}<p>${esc([i.s,i.a,i.d,i.t,here&&isFinite(km(i.g))?"يبعد "+km(i.g).toFixed(1)+" كم":""].filter(Boolean).join("\n"))}</p></div><div class="acts">${i.p?`<a href="tel:${esc(String(i.p).replace(/[^0-9+]/g,""))}">اتصال ${esc(i.p)}</a>`:""}${point(i.g)||mapUrl(i.m)?`<a href="${esc(point(i.g)?"https://www.google.com/maps?q="+point(i.g):mapUrl(i.m))}" target="_blank" rel="noopener">الموقع على الخريطة</a>`:""}${i.c==="الأخبار"&&i.id?`<button class="b" data-sh="${esc(i.id)}">📤 مشاركة</button>`:""}${admin&&i.id?`<button class="b" data-e="${esc(i.id)}">تعديل</button><button class="b" data-x="${esc(i.id)}">حذف</button>`:""}</div></article>`).join("")||`<p>${state||"لا توجد بيانات هنا بعد."}</p>`;
 }
 $("nav").onclick=e=>{const b=e.target.closest("button");if(!b)return;tab=b.textContent;cat=tabs[tab][0];$("q").value="";$("c").value=cat;fileBox();draw();scrollTo(0,0)};
-$("chips").onclick=e=>{const b=e.target.closest("button");if(!b)return;cat=b.dataset.c;$("c").value=cat;fileBox();draw()};
-$("q").oninput=draw;$("c").onchange=fileBox;
-$("list").onclick=async e=>{const b=e.target,{e:ed,x}=b.dataset;
-if(ed){const i=rows.find(r=>r.id===ed);editing=ed;for(const k of ["c","n","d","p","s","a","m"])$(k).value=i[k]||"";$("f").value="";fileBox();$("ft").textContent="تعديل";$("admin").scrollIntoView()}
+$("chips").onclick=async e=>{const b=e.target.closest("button");if(!b)return;
+if("only" in b.dataset){only=!only;return draw()}
+if("near" in b.dataset){try{here=here?null:await geo()}catch{$("hint").textContent="تعذر تحديد موقعك. اسمح بالوصول للموقع.";scrollTo(0,0)}return draw()}cat=b.dataset.c;$("c").value=cat;fileBox();draw()};
+$("q").oninput=draw;
+$("gps").onclick=async()=>{try{$("g").value=(await geo()).map(n=>n.toFixed(6)).join(",")}catch{$("msg").textContent="تعذر تحديد الموقع."}};
+$("nums").onclick=e=>{const c=e.target.dataset.c;if(!c)return;tab=Object.keys(tabs).find(t=>tabs[t].includes(c));cat=c;$("c").value=c;fileBox();draw()};
+$("bak").onclick=()=>{const l=document.createElement("a");l.href=URL.createObjectURL(new Blob([JSON.stringify(rows)],{type:"application/json"}));l.download="bershams-backup.json";l.click()};$("c").onchange=fileBox;
+$("list").onclick=async e=>{const b=e.target,{e:ed,x,sh}=b.dataset;
+if(sh){const i=rows.find(r=>r.id===sh),text=i.n+"\n"+(i.d||"")+"\n"+location.origin;try{if(navigator.share)await navigator.share({text});else await navigator.clipboard.writeText(text)}catch{}}
+if(ed){const i=rows.find(r=>r.id===ed);editing=ed;for(const k of ["c","n","d","p","s","a","m","g"])$(k).value=i[k]||"";$("v").checked=!!i.v;$("h").checked=!!i.h;$("f").value="";fileBox();$("ft").textContent="تعديل";$("admin").scrollIntoView()}
 if(x){if(!b.dataset.sure){b.dataset.sure=1;b.textContent="تأكيد الحذف";return}try{await db.del(x)}catch{$("msg").textContent="تعذر الحذف."}}};
 $("admin").onreset=()=>{editing=null;$("ft").textContent="إضافة جديدة (للأدمن)";$("msg").textContent="";setTimeout(()=>{$("c").value=cat;fileBox()})};
 async function shrink(file){const im=await createImageBitmap(file),k=Math.min(1,900/Math.max(im.width,im.height)),cv=document.createElement("canvas");cv.width=im.width*k;cv.height=im.height*k;cv.getContext("2d").drawImage(im,0,0,cv.width,cv.height);return cv.toDataURL("image/jpeg",.7)}
@@ -83,9 +100,11 @@ const v={c:$("c").value,n:$("n").value.trim(),d:$("d").value.trim(),p:$("p").val
 const x=extra[v.c];
 if(x){for(const k of ["s","a"])if(x[k])v[k]=$(k).value.trim();
 const m=$("m").value.trim();v.m=mapUrl(m);if(m&&!v.m){$("msg").textContent="رابط الخريطة لازم يبدأ بـ https://";return}
-if(!x.d)v.d=""}
+if(!x.d)v.d="";
+const g=$("g").value.trim();if(g&&!point(g)){$("msg").textContent="الإحداثيات تتكتب كده: 30.43,31.03";return}v.g=g;v.v=$("v").checked}
+if(v.c==="الأخبار"){v.h=$("h").checked;v.t=rows.find(r=>r.id===editing)?.t||(editing?"":new Date().toLocaleDateString("ar-EG",{timeZone:"Africa/Cairo"}))}
 if(!v.n)return;$("save").disabled=true;$("msg").textContent="جار الحفظ…";
-try{if(v.c==="صور"){const file=$("f").files[0];v.i=file?await shrink(file):rows.find(r=>r.id===editing)?.i;if(!v.i)throw 0}
+try{if(v.c==="صور"||v.c==="الأخبار"){const file=$("f").files[0];v.i=file?await shrink(file):rows.find(r=>r.id===editing)?.i;if(!v.i){if(v.c==="صور")throw 0;delete v.i}}
 await db.set(editing||Date.now().toString(36),v);cat=v.c;tab=Object.keys(tabs).find(t=>tabs[t].includes(cat));$("admin").reset();$("msg").textContent="تم الحفظ.";draw()}
 catch{$("msg").textContent="تعذر الحفظ. تأكد من الإنترنت ومن اختيار صورة في قسم الصور."}
 $("save").disabled=false};
@@ -122,7 +141,7 @@ db={set:(id,v)=>F.setDoc(F.doc(fs,"items",id),v),del:id=>F.deleteDoc(F.doc(fs,"i
 out=()=>U.signOut(auth);
 $("chg").onsubmit=async e=>{e.preventDefault();try{await U.updatePassword(auth.currentUser,$("np").value);$("chg").reset();$("cm").textContent="تم تغيير كلمة السر."}catch(err){$("cm").textContent=err.code==="auth/requires-recent-login"?"سجّل خروج وادخل تاني ثم غيّرها.":"تعذر التغيير: "+(err.code||err.message)}};
 $("login").onsubmit=async e=>{e.preventDefault();$("lm").textContent="جار الدخول…";const slow=setTimeout(()=>$("lm").textContent="الاتصال بطيء أو متوقف. جرّب شبكة تانية (واي فاي أو بيانات).",15000);try{await U.signInWithEmailAndPassword(auth,$("em").value.trim(),$("pw").value);$("login").reset();$("login").hidden=true;$("lm").textContent="";clearTimeout(slow);scrollTo(0,0);$("msg").textContent="دخلت كأدمن."}catch(err){clearTimeout(slow);$("lm").textContent="تعذر الدخول: "+(err.code||err.message)}};
-U.onAuthStateChanged(auth,u=>{admin=!!u;$("admin").hidden=!u;$("chg").hidden=!u;if(u)$("login").hidden=true;$("open").textContent=u?"تسجيل خروج":"دخول الأدمن";draw()});
+U.onAuthStateChanged(auth,u=>{admin=!!u;$("admin").hidden=!u;$("chg").hidden=!u;$("stats").hidden=!u;if(u)$("login").hidden=true;$("open").textContent=u?"تسجيل خروج":"دخول الأدمن";draw()});
 F.onSnapshot(F.collection(fs,"items"),q=>{rows=q.docs.map(x=>({...x.data(),id:x.id})).sort((a,b)=>b.id.localeCompare(a.id));state="";draw()},()=>{state="تعذر تحميل البيانات.";draw()});
 }catch(err){state="تعذر الاتصال، تأكد من الإنترنت.";draw();$("login").onsubmit=e=>{e.preventDefault();$("lm").textContent="تعذر تشغيل الدخول: "+(err.code||err.message)}}
 </script></body></html>
