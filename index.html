@@ -37,7 +37,7 @@ form{display:grid;gap:8px}.box{background:var(--card);border-radius:10px;padding
 <form id="req" hidden><h2>أضف نشاطك إلى الدليل</h2><select id="rc" aria-label="القسم"><option value="الخدمات">حرفيين</option><option value="الأطباء">أطباء</option><option value="الصيدليات">صيدليات</option></select>
 <input id="rn" required minlength="2" maxlength="80" placeholder="الاسم"><input id="rs" maxlength="80" placeholder="الحرفة أو التخصص"><input id="ra" required maxlength="200" placeholder="العنوان"><input id="rp" type="tel" required maxlength="20" placeholder="رقم الهاتف">
 <input id="rg" readonly dir="ltr" placeholder="الموقع (اختياري)"><button type="button" class="b" id="rgps">📍 أنا واقف في مكان النشاط</button>
-<input id="hp" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-9999px">
+<input id="hp" tabindex="-1" autocomplete="off" aria-hidden="true" style="display:none">
 <label><input type="checkbox" required style="width:auto"> أنا صاحب النشاط أو مفوض عنه، وأوافق على نشر البيانات</label><button class="b" id="rsend">إرسال للمراجعة</button><p id="rm" role="status"></p></form><section id="pray">جار تحميل مواقيت الصلاة…</section>
 <details id="stats" class="box" hidden><summary>📊 الإحصائيات والنسخة الاحتياطية</summary><div id="nums" class="acts"></div><button type="button" class="b" id="bak">⬇️ نسخة احتياطية</button></details>
 <div id="reqs"></div>
@@ -52,7 +52,7 @@ form{display:grid;gap:8px}.box{background:var(--card);border-radius:10px;padding
 <div id="list"></div>
 <form id="chg" hidden><h2>تغيير كلمة السر</h2><input id="np" type="password" required minlength="10" autocomplete="new-password" placeholder="كلمة سر جديدة (10 حروف على الأقل)"><button class="b">تغيير</button><p id="cm" role="status"></p></form>
 <p><button type="button" class="b" id="open">دخول الأدمن</button></p>
-<form id="login" hidden><input id="em" type="email" required placeholder="البريد الإلكتروني"><input id="pw" type="password" required placeholder="كلمة السر"><label><input type="checkbox" style="width:auto" onchange="pw.type=this.checked?'text':'password'"> إظهار كلمة السر</label><button class="b">دخول</button><p id="lm" role="status"></p><small>إصدار 6</small></form></main>
+<form id="login" hidden><input id="em" type="email" required placeholder="البريد الإلكتروني"><input id="pw" type="password" required placeholder="كلمة السر"><label><input type="checkbox" style="width:auto" onchange="pw.type=this.checked?'text':'password'"> إظهار كلمة السر</label><button class="b">دخول</button><p id="lm" role="status"></p><small>إصدار 7</small></form></main>
 <nav id="nav"></nav>
 <script type="module">
 if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js");
